@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[pre-push] Running go vet and go test..."
+if command -v go >/dev/null 2>&1; then
+  go vet ./...
+  go test -race ./...
+elif command -v docker >/dev/null 2>&1; then
+  docker run --rm \
+    -v "$PWD:/src" \
+    -v error-viewer-gomod:/go/pkg/mod \
+    -v error-viewer-gocache:/root/.cache/go-build \
+    -w /src \
+    golang:1.26-alpine sh -c 'go vet ./... && go test ./...'
+else
+  echo "Neither go nor docker is available to run tests." >&2
+  exit 1
+fi
